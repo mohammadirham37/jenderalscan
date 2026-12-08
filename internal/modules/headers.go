@@ -144,6 +144,9 @@ func (m *HeadersModule) Run(ctx context.Context, scanCtx *engine.ScanContext) ([
 		if strings.Contains(lowerCSP, "'unsafe-eval'") {
 			weakDirectives = append(weakDirectives, "'unsafe-eval'")
 		}
+		if hasCSPWildcardScript(lowerCSP) {
+			weakDirectives = append(weakDirectives, "wildcard (*)")
+		}
 		if len(weakDirectives) > 0 {
 			findings = append(findings, engine.NewFinding(
 				models.ModuleHeaders,
@@ -355,7 +358,59 @@ func (m *HeadersModule) Run(ctx context.Context, scanCtx *engine.ScanContext) ([
 		))
 	}
 
+	// 8. Cache-Control on responses setting cookies
+	if len(base.RawSetCookies) > 0 {
+		cc := strings.ToLower(strings.TrimSpace(headers.Get("Cache-Control")))
+		if !strings.Contains(cc, "no-store") && !strings.Contains(cc, "private") {
+			findings = append(findings, engine.NewFinding(
+				models.ModuleHeaders,
+				"HDR-CACHE-CONTROL-SENSITIVE",
+				host,
+				"cache-control-sensitive",
+				models.SeverityLow,
+				models.ConfidenceMedium,
+				"Header Cache-Control Tidak Melindungi Respons Berisi Cookie Sesi",
+				"Missing Restrictive Cache-Control on Response Setting Cookies",
+				"Server mengirimkan header `Set-Cookie` tanpa direktif `Cache-Control: no-store` atau `private`.",
+				"The server sets cookies (`Set-Cookie`) without including `Cache-Control: no-store` or `private`.",
+				"Proxy bersama, CDN, atau cache browser dapat menyimpan respons sensitif yang seharusnya hanya untuk satu sesi pengguna.",
+				"Shared proxies, CDNs, or browser caches may store and serve user-specific responses to unauthorized users.",
+				"Tambahkan header `Cache-Control: no-store, private` pada halaman terautentikasi atau respons yang menetapkan cookie sesi.",
+				"Add `Cache-Control: no-store, private` on authenticated pages or responses that issue session cookies.",
+				fmt.Sprintf("Set-Cookie Count: %d\nCache-Control: %s", len(base.RawSetCookies), emptyOrVal(headers.Get("Cache-Control"))),
+				targetURL,
+				"CWE-525",
+				"OWASP A05:2021 - Security Misconfiguration",
+				[]string{
+					"https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/06-Testing_for_Browser_Cache_Weaknesses",
+					"https://cwe.mitre.org/data/definitions/525.html",
+				},
+			))
+		}
+	}
+
 	return findings, nil
+}
+
+func hasCSPWildcardScript(lowerCSP string) bool {
+	for _, directive := range strings.Split(lowerCSP, ";") {
+		d := strings.TrimSpace(directive)
+		if strings.HasPrefix(d, "script-src") || strings.HasPrefix(d, "default-src") {
+			for _, tok := range strings.Fields(d)[1:] {
+				if tok == "*" || tok == "http:" || tok == "https:" || tok == "data:" {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func emptyOrVal(v string) string {
+	if strings.TrimSpace(v) == "" {
+		return "<tidak ada / missing>"
+	}
+	return v
 }
 
 func parseHSTSMaxAge(headerVal string) int64 {

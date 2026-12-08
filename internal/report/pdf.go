@@ -11,13 +11,29 @@ import (
 
 // ExportPDF generates a multi-page PDF 1.4 security audit report in pure Go without external runtime dependencies.
 func ExportPDF(scan *models.ScanResult, lang string) ([]byte, error) {
+	if scan.Summary.SecurityGrade == "" {
+		models.EnrichScanResult(scan)
+	}
 	isEN := strings.EqualFold(lang, "en")
 	doc := newPDFBuilder()
 
 	// Header banner on Page 1
 	doc.drawHeaderBanner(scan, isEN)
 	doc.drawSeverityBoxes(scan.Summary)
+	doc.writeWrappedLine(fmt.Sprintf("%s: %d / 100 (Grade %s)",
+		pickStr(isEN, "Skor Postur Keamanan", "Security Posture Score"),
+		scan.Summary.SecurityScore, scan.Summary.SecurityGrade), 10, true, 0.08, 0.25, 0.45)
+	doc.moveDown(6)
 	doc.drawMetadataSection(scan, isEN)
+
+	if len(scan.Summary.OWASPSummary) > 0 {
+		doc.drawSectionTitle(pickStr(isEN, "Pemetaan Risiko OWASP Top 10", "OWASP Top 10 Risk Breakdown"))
+		for _, oc := range scan.Summary.OWASPSummary {
+			doc.writeWrappedLine(fmt.Sprintf("• %s — Total: %d (High: %d, Medium: %d, Low: %d)",
+				oc.Category, oc.Count, oc.High, oc.Medium, oc.Low), 9, false, 0.15, 0.20, 0.28)
+		}
+		doc.moveDown(8)
+	}
 
 	if len(scan.Technologies) > 0 {
 		doc.drawSectionTitle(pickStr(isEN, "Komponen Teknologi Terdeteksi", "Detected Technology Stack"))

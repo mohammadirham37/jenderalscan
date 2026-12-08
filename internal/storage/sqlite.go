@@ -466,6 +466,7 @@ func (s *Store) GetScan(scanID string) (*models.ScanResult, error) {
 		scan.Findings = append(scan.Findings, f)
 	}
 
+	models.EnrichScanResult(&scan)
 	return &scan, nil
 }
 

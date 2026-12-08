@@ -69,6 +69,7 @@ export default function App() {
     'paths',
     'fingerprint',
     'cve',
+    'webapp',
   ]);
   const [authorizedConfirm, setAuthorizedConfirm] = useState(false);
   const [authorizationNote, setAuthorizationNote] = useState('');
@@ -159,7 +160,7 @@ export default function App() {
   const handleProfileChange = (newProfile) => {
     setProfile(newProfile);
     if (newProfile === 'Quick') {
-      setSelectedModules(['headers', 'tls', 'cookies', 'paths', 'fingerprint', 'cve']);
+      setSelectedModules(['headers', 'tls', 'cookies', 'paths', 'fingerprint', 'cve', 'webapp']);
     } else if (newProfile === 'Full') {
       setSelectedModules([
         'headers',
@@ -172,6 +173,7 @@ export default function App() {
         'disclosure',
         'dns',
         'ports',
+        'webapp',
       ]);
     }
   };
@@ -389,7 +391,14 @@ export default function App() {
         const desc = (isEN && f.descriptionEn ? f.descriptionEn : f.description || '').toLowerCase();
         const rule = (f.ruleId || '').toLowerCase();
         const cwe = (f.cwe || '').toLowerCase();
-        if (!title.includes(q) && !desc.includes(q) && !rule.includes(q) && !cwe.includes(q)) {
+        const owasp = (f.owasp || '').toLowerCase();
+        if (
+          !title.includes(q) &&
+          !desc.includes(q) &&
+          !rule.includes(q) &&
+          !cwe.includes(q) &&
+          !owasp.includes(q)
+        ) {
           return false;
         }
       }
@@ -402,6 +411,29 @@ export default function App() {
     navigator.clipboard.writeText(finding.evidence);
     setCopiedId(finding.id);
     setTimeout(() => setCopiedId(''), 2000);
+  };
+
+  const copyCodeFixText = (finding) => {
+    if (!finding?.codeFix) return;
+    navigator.clipboard.writeText(finding.codeFix);
+    setCopiedId(`fix-${finding.id}`);
+    setTimeout(() => setCopiedId(''), 2000);
+  };
+
+  const gradeStyle = (grade) => {
+    if (grade === 'A+' || grade === 'A') {
+      return { color: 'var(--sev-fixed)', bg: 'rgba(16, 185, 129, 0.14)' };
+    }
+    if (grade === 'B') {
+      return { color: 'var(--accent-primary)', bg: 'rgba(59, 130, 246, 0.14)' };
+    }
+    if (grade === 'C') {
+      return { color: 'var(--sev-low)', bg: 'var(--sev-low-bg)' };
+    }
+    if (grade === 'D') {
+      return { color: 'var(--sev-medium)', bg: 'var(--sev-medium-bg)' };
+    }
+    return { color: 'var(--sev-high)', bg: 'var(--sev-high-bg)' };
   };
 
   const navItems = [
@@ -1078,6 +1110,18 @@ export default function App() {
                       >
                         {activeResult.profile}
                       </span>
+                      {activeResult.summary?.securityGrade && (
+                        <span
+                          className="text-[12px] px-2.5 py-0.5 rounded font-mono font-bold tabular-nums"
+                          style={{
+                            backgroundColor: gradeStyle(activeResult.summary.securityGrade).bg,
+                            color: gradeStyle(activeResult.summary.securityGrade).color,
+                          }}
+                          title={t.securityScoreLabel}
+                        >
+                          Grade {activeResult.summary.securityGrade} · {activeResult.summary.securityScore}/100
+                        </span>
+                      )}
                     </div>
                     <div
                       className="text-[12px] mt-0.5 flex flex-wrap items-center gap-4 tabular-nums"
@@ -1218,6 +1262,22 @@ export default function App() {
                     >
                       {t.tabTechStack} ({activeResult.technologies?.length || 0})
                     </button>
+                    {activeResult.summary?.owaspSummary?.length > 0 && (
+                      <button
+                        onClick={() => setResultsSubtab('owasp')}
+                        className="px-2.5 py-1 rounded text-[12px] font-medium"
+                        style={{
+                          backgroundColor:
+                            resultsSubtab === 'owasp' ? 'var(--bg-raised)' : 'transparent',
+                          color:
+                            resultsSubtab === 'owasp'
+                              ? 'var(--text-primary)'
+                              : 'var(--text-secondary)',
+                        }}
+                      >
+                        {t.tabOwasp} ({activeResult.summary.owaspSummary.length})
+                      </button>
+                    )}
                     {activeResult.diff?.fixedFindings?.length > 0 && (
                       <button
                         onClick={() => setResultsSubtab('fixed')}
@@ -1458,6 +1518,47 @@ export default function App() {
                             </p>
                           </section>
 
+                          {/* 3b. Copyable Quick Fix / Config Snippet */}
+                          {selectedFinding.codeFix && (
+                            <section className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <h3
+                                  className="text-[13px] font-semibold"
+                                  style={{ color: 'var(--sev-fixed)' }}
+                                >
+                                  {t.codeFixTitle}
+                                </h3>
+                                <button
+                                  type="button"
+                                  onClick={() => copyCodeFixText(selectedFinding)}
+                                  className="inline-flex items-center gap-1.5 text-[12px] font-medium"
+                                  style={{ color: 'var(--sev-fixed)' }}
+                                >
+                                  {copiedId === `fix-${selectedFinding.id}` ? (
+                                    <>
+                                      <Check className="w-3.5 h-3.5" />
+                                      <span>{t.copiedCodeFix}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="w-3.5 h-3.5" />
+                                      <span>{t.copyCodeFix}</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                              <pre
+                                className="p-3.5 rounded border font-mono text-[12px] leading-relaxed overflow-x-auto whitespace-pre-wrap"
+                                style={{
+                                  backgroundColor: 'var(--bg-surface)',
+                                  borderColor: 'var(--border-hairline)',
+                                }}
+                              >
+                                {selectedFinding.codeFix}
+                              </pre>
+                            </section>
+                          )}
+
                           {/* 4. Technical Evidence */}
                           {selectedFinding.evidence && (
                             <section className="space-y-2">
@@ -1529,6 +1630,82 @@ export default function App() {
                             )}
                         </article>
                       )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Subview: OWASP Top 10 Risk Breakdown */}
+                {resultsSubtab === 'owasp' && (
+                  <div className="flex-1 overflow-y-auto p-6">
+                    <div className="max-w-5xl workbench-surface border rounded overflow-hidden">
+                      <table className="w-full text-left border-collapse text-[13px]">
+                        <thead>
+                          <tr
+                            className="border-b text-[12px]"
+                            style={{
+                              backgroundColor: 'var(--bg-subtle)',
+                              borderColor: 'var(--border-hairline)',
+                              color: 'var(--text-secondary)',
+                            }}
+                          >
+                            <th className="py-2.5 px-4 font-semibold">
+                              {isEN ? 'OWASP Top 10 Category' : 'Kategori OWASP Top 10'}
+                            </th>
+                            <th className="py-2.5 px-4 font-semibold text-right">High</th>
+                            <th className="py-2.5 px-4 font-semibold text-right">Medium</th>
+                            <th className="py-2.5 px-4 font-semibold text-right">Low</th>
+                            <th className="py-2.5 px-4 font-semibold text-right">Total</th>
+                            <th className="py-2.5 px-4 font-semibold text-right">
+                              {isEN ? 'Action' : 'Aksi'}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody
+                          className="divide-y tabular-nums"
+                          style={{ borderColor: 'var(--border-hairline)' }}
+                        >
+                          {(activeResult.summary?.owaspSummary || []).map((row) => (
+                            <tr key={row.category} style={{ borderColor: 'var(--border-hairline)' }}>
+                              <td className="py-3 px-4 font-medium">{row.category}</td>
+                              <td
+                                className="py-3 px-4 text-right font-mono font-semibold"
+                                style={{ color: row.high > 0 ? 'var(--sev-high)' : 'var(--text-muted)' }}
+                              >
+                                {row.high}
+                              </td>
+                              <td
+                                className="py-3 px-4 text-right font-mono font-semibold"
+                                style={{ color: row.medium > 0 ? 'var(--sev-medium)' : 'var(--text-muted)' }}
+                              >
+                                {row.medium}
+                              </td>
+                              <td
+                                className="py-3 px-4 text-right font-mono"
+                                style={{ color: row.low > 0 ? 'var(--sev-low)' : 'var(--text-muted)' }}
+                              >
+                                {row.low}
+                              </td>
+                              <td className="py-3 px-4 text-right font-mono font-bold">
+                                {row.count}
+                              </td>
+                              <td className="py-3 px-4 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSevFilter('ALL');
+                                    setModFilter('ALL');
+                                    setSearchQuery(row.category.split(' ')[1] || row.category);
+                                    setResultsSubtab('findings');
+                                  }}
+                                  className="btn-secondary px-2.5 py-1 text-[11.5px]"
+                                >
+                                  {isEN ? 'Inspect findings' : 'Lihat temuan'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 )}

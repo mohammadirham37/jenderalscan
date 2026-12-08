@@ -145,6 +145,7 @@ func ResolveProfileModules(req models.ScanRequest) []models.ModuleID {
 			models.ModulePaths,
 			models.ModuleFingerprint,
 			models.ModuleCVE,
+			models.ModuleWebApp,
 		}
 	case models.ProfileFull:
 		return []models.ModuleID{
@@ -158,6 +159,7 @@ func ResolveProfileModules(req models.ScanRequest) []models.ModuleID {
 			models.ModuleDisclosure,
 			models.ModuleDNS,
 			models.ModulePorts,
+			models.ModuleWebApp,
 		}
 	case models.ProfileCustom:
 		if len(req.Modules) > 0 {
@@ -502,6 +504,8 @@ func (e *Engine) ExecuteScan(parentCtx context.Context, req models.ScanRequest, 
 	} else {
 		result.Status = "completed"
 	}
+
+	models.EnrichScanResult(result)
 
 	if e.store != nil {
 		if result.Status == "completed" {

@@ -24,10 +24,10 @@ export const translations = {
     sandboxReadyMsg: "Server uji lokal aktif pada",
 
     profileHeading: "Profil dan modul pemeriksaan",
-    profileQuickTitle: "Cepat (MVP)",
-    profileQuickDesc: "Lima modul dasar: header keamanan, TLS, cookie, path sensitif, dan sidik jari teknologi.",
-    profileFullTitle: "Lengkap (10 modul)",
-    profileFullDesc: "Seluruh modul termasuk pencocokan CVE lokal, CORS, kebocoran informasi, DNS pasif, dan port.",
+    profileQuickTitle: "Cepat (7 modul)",
+    profileQuickDesc: "Modul inti: header keamanan, TLS, cookie, path sensitif, sidik jari teknologi, CVE, dan keamanan HTML/form.",
+    profileFullTitle: "Lengkap (11 modul)",
+    profileFullDesc: "Seluruh modul termasuk pencocokan CVE lokal, CORS, kebocoran informasi, keamanan HTML/form, DNS pasif, dan port.",
     profileCustomTitle: "Kustom",
     profileCustomDesc: "Pilih sendiri modul yang ingin dijalankan pada sesi ini.",
 
@@ -79,6 +79,11 @@ export const translations = {
     referencesTitle: "Referensi standar",
     copyEvidence: "Salin bukti",
     copied: "Bukti disalin",
+    codeFixTitle: "Contoh konfigurasi / kode perbaikan (Quick Fix)",
+    copyCodeFix: "Salin kode perbaikan",
+    copiedCodeFix: "Kode disalin",
+    tabOwasp: "OWASP Top 10",
+    securityScoreLabel: "Skor Keamanan",
     confidenceLabel: "Keyakinan deteksi",
 
     // History & Audit
@@ -141,8 +146,8 @@ export const translations = {
     profileHeading: "Inspection profile and modules",
     profileQuickTitle: "Quick (MVP)",
     profileQuickDesc: "Five foundational checks: security headers, TLS, cookies, sensitive paths, and tech fingerprinting.",
-    profileFullTitle: "Full (10 modules)",
-    profileFullDesc: "All ten modules including offline CVE matching, CORS, information disclosure, passive DNS, and ports.",
+    profileFullTitle: "Full (11 modules)",
+    profileFullDesc: "All eleven modules including offline CVE matching, CORS, information disclosure, HTML/form security, passive DNS, and ports.",
     profileCustomTitle: "Custom",
     profileCustomDesc: "Select the exact combination of modules to run for this session.",
 
@@ -194,6 +199,11 @@ export const translations = {
     referencesTitle: "Standard references",
     copyEvidence: "Copy evidence",
     copied: "Evidence copied",
+    codeFixTitle: "Remediation config / code snippet (Quick Fix)",
+    copyCodeFix: "Copy fix snippet",
+    copiedCodeFix: "Snippet copied",
+    tabOwasp: "OWASP Top 10",
+    securityScoreLabel: "Security Score",
     confidenceLabel: "Detection confidence",
 
     // History & Audit

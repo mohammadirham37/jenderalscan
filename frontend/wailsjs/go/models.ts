@@ -191,6 +191,7 @@ export namespace models {
 	    impactEn: string;
 	    recommendation: string;
 	    recommendationEn: string;
+	    codeFix?: string;
 	    evidence: string;
 	    targetUrl: string;
 	    references: string[];
@@ -222,6 +223,7 @@ export namespace models {
 	        this.impactEn = source["impactEn"];
 	        this.recommendation = source["recommendation"];
 	        this.recommendationEn = source["recommendationEn"];
+	        this.codeFix = source["codeFix"];
 	        this.evidence = source["evidence"];
 	        this.targetUrl = source["targetUrl"];
 	        this.references = source["references"];
@@ -324,6 +326,26 @@ export namespace models {
 		    return a;
 		}
 	}
+	export class OWASPCategoryCount {
+	    category: string;
+	    count: number;
+	    high: number;
+	    medium: number;
+	    low: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new OWASPCategoryCount(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.category = source["category"];
+	        this.count = source["count"];
+	        this.high = source["high"];
+	        this.medium = source["medium"];
+	        this.low = source["low"];
+	    }
+	}
 	export class ScanDiff {
 	    previousScanId?: string;
 	    // Go type: time
@@ -371,6 +393,9 @@ export namespace models {
 	    low: number;
 	    info: number;
 	    total: number;
+	    securityScore: number;
+	    securityGrade: string;
+	    owaspSummary?: OWASPCategoryCount[];
 	
 	    static createFrom(source: any = {}) {
 	        return new SeveritySummary(source);
@@ -383,7 +408,28 @@ export namespace models {
 	        this.low = source["low"];
 	        this.info = source["info"];
 	        this.total = source["total"];
+	        this.securityScore = source["securityScore"];
+	        this.securityGrade = source["securityGrade"];
+	        this.owaspSummary = this.convertValues(source["owaspSummary"], OWASPCategoryCount);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class ScanProgressEvent {
 	    scanId: string;

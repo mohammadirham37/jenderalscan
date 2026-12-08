@@ -60,6 +60,7 @@ const (
 	ModuleDisclosure  ModuleID = "disclosure"
 	ModuleDNS         ModuleID = "dns"
 	ModulePorts       ModuleID = "ports"
+	ModuleWebApp      ModuleID = "webapp"
 )
 
 // ModuleInfo describes a scanner module for the UI
@@ -188,6 +189,17 @@ func AllModules() []ModuleInfo {
 			DefaultQuick:    false,
 			DefaultFull:     true,
 		},
+		{
+			ID:              ModuleWebApp,
+			Name:            "Keamanan Aplikasi & HTML",
+			NameEN:          "Web App & HTML Security",
+			Description:     "Menganalisis form (CSRF/HTTP), integritas skrip (SRI), mixed content, tabnabbing, kebocoran secret klien, & metode HTTP berisiko",
+			DescriptionEN:   "Analyzes HTML forms (CSRF/HTTP), Subresource Integrity (SRI), mixed content, tabnabbing, client-side secrets, & risky HTTP methods",
+			TypicalSeverity: "Low–High",
+			Phase:           "v2",
+			DefaultQuick:    true,
+			DefaultFull:     true,
+		},
 	}
 }
 
@@ -230,6 +242,7 @@ type Finding struct {
 	ImpactEN         string     `json:"impactEn"`         // "Why it is risky"
 	Recommendation   string     `json:"recommendation"`   // "Cara perbaiki"
 	RecommendationEN string     `json:"recommendationEn"` // "How to fix"
+	CodeFix          string     `json:"codeFix,omitempty"` // Copy-pasteable config/code remediation snippet
 	Evidence         string     `json:"evidence"`
 	TargetURL        string     `json:"targetUrl"`
 	References       []string   `json:"references"` // OWASP, CWE, CVE, RFC
@@ -252,13 +265,25 @@ type ModuleStatus struct {
 	CompletedAt  time.Time `json:"completedAt,omitempty"`
 }
 
-// SeveritySummary aggregates finding counts per severity
+// OWASPCategoryCount summarizes findings grouped by OWASP Top 10 category
+type OWASPCategoryCount struct {
+	Category string `json:"category"`
+	Count    int    `json:"count"`
+	High     int    `json:"high"`
+	Medium   int    `json:"medium"`
+	Low      int    `json:"low"`
+}
+
+// SeveritySummary aggregates finding counts per severity and overall security posture score
 type SeveritySummary struct {
-	High   int `json:"high"`
-	Medium int `json:"medium"`
-	Low    int `json:"low"`
-	Info   int `json:"info"`
-	Total  int `json:"total"`
+	High          int                  `json:"high"`
+	Medium        int                  `json:"medium"`
+	Low           int                  `json:"low"`
+	Info          int                  `json:"info"`
+	Total         int                  `json:"total"`
+	SecurityScore int                  `json:"securityScore"`
+	SecurityGrade string               `json:"securityGrade"`
+	OWASPSummary  []OWASPCategoryCount `json:"owaspSummary,omitempty"`
 }
 
 // ScanDiff summarizes changes compared to the previous scan on the same host

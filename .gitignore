@@ -2,6 +2,7 @@
 /jenderalscan
 /jenderalscan.exe
 /build/bin/
+build/darwin/Info.dev.plist
 
 # Node dependencies
 frontend/node_modules/

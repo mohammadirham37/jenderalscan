@@ -298,6 +298,12 @@ func (a *App) StartSandboxTarget() (string, error) {
 			w.Header().Set("Access-Control-Allow-Credentials", "true")
 		}
 
+		if r.Method == http.MethodOptions {
+			w.Header().Set("Allow", "GET, POST, PUT, DELETE, TRACE, OPTIONS")
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
 		// Set cookies without Secure / HttpOnly / SameSite
 		w.Header().Add("Set-Cookie", "PHPSESSID=98a7b6c5d4e3f2a1; Path=/")
 		w.Header().Add("Set-Cookie", "laravel_session=eyJpdiI6InNhbmRib3gifQ; Path=/")
@@ -324,6 +330,14 @@ func (a *App) StartSandboxTarget() (string, error) {
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"openapi":"3.0.0","info":{"title":"Sandbox Internal API","version":"1.0"},"paths":{"/api/v1/users":{}}}`))
 			return
+		case "/debug/pprof/":
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = w.Write([]byte("<html><head><title>/debug/pprof/</title></head><body><h1>/debug/pprof/</h1><p>Types of profiles available: goroutine, heap</p></body></html>"))
+			return
+		case "/metrics":
+			w.Header().Set("Content-Type", "text/plain")
+			_, _ = w.Write([]byte("# HELP go_goroutines Number of goroutines\n# TYPE go_goroutines gauge\ngo_goroutines 42\n"))
+			return
 		case "/":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write([]byte(`<!DOCTYPE html>
@@ -333,12 +347,19 @@ func (a *App) StartSandboxTarget() (string, error) {
   <meta name="generator" content="WordPress 6.3.1">
   <title>JenderalScan Local Sandbox Target</title>
   <script src="/assets/jquery-3.4.1.min.js"></script>
+  <script src="https://cdn.example-sandbox.invalid/analytics.min.js"></script>
   <link rel="stylesheet" href="/assets/bootstrap-4.3.0.min.css">
 </head>
 <body>
   <!-- TODO: remove staging debug credentials before release (internal admin endpoint /staging-admin) -->
   <h1>JenderalScan Local Educational Target</h1>
   <p>Target lokal aman untuk menguji modul pemindaian JenderalScan.</p>
+  <form method="POST" action="http://127.0.0.1/login">
+    <input type="text" name="username" />
+    <input type="password" name="password" />
+    <button type="submit">Login</button>
+  </form>
+  <a href="https://external-docs.example.com" target="_blank">External Docs</a>
 </body>
 </html>`))
 			return

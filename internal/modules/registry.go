@@ -18,5 +18,6 @@ func RegisterAll(eng *engine.Engine, store *storage.Store) *CVEModule {
 	eng.RegisterModule(NewDisclosureModule())
 	eng.RegisterModule(NewDNSModule())
 	eng.RegisterModule(NewPortsModule())
+	eng.RegisterModule(NewWebAppModule())
 	return cveMod
 }

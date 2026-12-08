@@ -53,11 +53,28 @@ func ExportMarkdown(scan *models.ScanResult, lang string) ([]byte, error) {
 	b.WriteString(fmt.Sprintf("| **%s** | %s |\n\n", pick("Otorisasi Legal", "Legal Authorization"), authNote))
 
 	// 2. Severity Summary Table
-	b.WriteString(fmt.Sprintf("## 2. %s\n\n", pick("Ringkasan Eksekutif Severity", "Executive Severity Summary")))
+	if scan.Summary.SecurityGrade == "" {
+		models.EnrichScanResult(scan)
+	}
+	b.WriteString(fmt.Sprintf("## 2. %s\n\n", pick("Ringkasan Eksekutif & Skor Keamanan", "Executive Summary & Security Posture Score")))
+	b.WriteString(fmt.Sprintf("- **%s:** `%d / 100` (**Grade %s**)\n\n",
+		pick("Skor Postur Keamanan", "Security Posture Score"),
+		scan.Summary.SecurityScore, scan.Summary.SecurityGrade))
 	b.WriteString("| High | Medium | Low | Info | Total |\n")
 	b.WriteString("| :---: | :---: | :---: | :---: | :---: |\n")
 	b.WriteString(fmt.Sprintf("| **%d** | **%d** | **%d** | **%d** | **%d** |\n\n",
 		scan.Summary.High, scan.Summary.Medium, scan.Summary.Low, scan.Summary.Info, scan.Summary.Total))
+
+	if len(scan.Summary.OWASPSummary) > 0 {
+		b.WriteString(fmt.Sprintf("### %s\n\n", pick("Pemetaan Risiko OWASP Top 10", "OWASP Top 10 Risk Breakdown")))
+		b.WriteString(fmt.Sprintf("| %s | High | Medium | Low | Total |\n", pick("Kategori OWASP", "OWASP Category")))
+		b.WriteString("| :--- | :---: | :---: | :---: | :---: |\n")
+		for _, oc := range scan.Summary.OWASPSummary {
+			b.WriteString(fmt.Sprintf("| %s | %d | %d | %d | **%d** |\n",
+				escapeMDCell(oc.Category), oc.High, oc.Medium, oc.Low, oc.Count))
+		}
+		b.WriteString("\n")
+	}
 
 	// Diff section if available
 	if scan.Diff != nil && scan.Diff.PreviousScanID != "" {
@@ -167,6 +184,12 @@ func ExportMarkdown(scan *models.ScanResult, lang string) ([]byte, error) {
 		b.WriteString(fmt.Sprintf("- **%s:** %s\n", pick("Kenapa Berisiko (Dampak)", "Why It Is Risky (Impact)"), impact))
 		b.WriteString(fmt.Sprintf("- **%s:** %s\n\n", pick("Cara Perbaiki (Rekomendasi)", "How To Fix (Recommendation)"), rec))
 
+		if strings.TrimSpace(f.CodeFix) != "" {
+			b.WriteString(fmt.Sprintf("**%s:**\n```text\n%s\n```\n\n",
+				pick("Contoh Konfigurasi / Kode Perbaikan (Quick Fix)", "Remediation Config / Code Snippet (Quick Fix)"),
+				strings.TrimSpace(f.CodeFix)))
+		}
+
 		if strings.TrimSpace(f.Evidence) != "" {
 			b.WriteString(fmt.Sprintf("**%s:**\n```text\n%s\n```\n\n",
 				pick("Bukti Teknis (Evidence)", "Technical Evidence"),
@@ -206,6 +229,9 @@ type htmlReportData struct {
 
 // ExportHTML renders a standalone, executive & technical HTML security report.
 func ExportHTML(scan *models.ScanResult, lang string) ([]byte, error) {
+	if scan.Summary.SecurityGrade == "" {
+		models.EnrichScanResult(scan)
+	}
 	isEN := strings.EqualFold(lang, "en")
 	data := htmlReportData{
 		Scan:        scan,
@@ -443,14 +469,38 @@ const reportHTMLTemplate = `<!DOCTYPE html>
   </div>
 
   <div class="card">
-    <h2>{{if .IsEN}}Executive Severity Summary{{else}}Ringkasan Eksekutif Severity{{end}}</h2>
+    <h2>{{if .IsEN}}Executive Severity Summary & Security Posture{{else}}Ringkasan Eksekutif & Skor Postur Keamanan{{end}} — Grade {{.Scan.Summary.SecurityGrade}} ({{.Scan.Summary.SecurityScore}}/100)</h2>
     <div class="summary-grid">
       <div class="sum-box sum-high"><span class="num">{{.Scan.Summary.High}}</span><span class="lbl">High</span></div>
       <div class="sum-box sum-medium"><span class="num">{{.Scan.Summary.Medium}}</span><span class="lbl">Medium</span></div>
       <div class="sum-box sum-low"><span class="num">{{.Scan.Summary.Low}}</span><span class="lbl">Low</span></div>
       <div class="sum-box sum-info"><span class="num">{{.Scan.Summary.Info}}</span><span class="lbl">Info</span></div>
-      <div class="sum-box"><span class="num">{{.Scan.Summary.Total}}</span><span class="lbl">Total</span></div>
+      <div class="sum-box"><span class="num">{{.Scan.Summary.SecurityScore}}</span><span class="lbl">Score ({{.Scan.Summary.SecurityGrade}})</span></div>
     </div>
+    {{if .Scan.Summary.OWASPSummary}}
+    <table style="margin-top:16px;">
+      <thead>
+        <tr>
+          <th>{{if .IsEN}}OWASP Top 10 Category{{else}}Kategori OWASP Top 10{{end}}</th>
+          <th>High</th>
+          <th>Medium</th>
+          <th>Low</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Scan.Summary.OWASPSummary}}
+        <tr>
+          <td><strong>{{.Category}}</strong></td>
+          <td>{{.High}}</td>
+          <td>{{.Medium}}</td>
+          <td>{{.Low}}</td>
+          <td><strong>{{.Count}}</strong></td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{end}}
   </div>
 
   {{if .Scan.Technologies}}
@@ -496,6 +546,11 @@ const reportHTMLTemplate = `<!DOCTYPE html>
 
         <div class="section-label">{{if $.IsEN}}How To Fix (Recommendation){{else}}Cara Perbaiki (Rekomendasi){{end}}</div>
         <div>{{pickRec .}}</div>
+
+        {{if .CodeFix}}
+        <div class="section-label">{{if $.IsEN}}Remediation Config / Code Snippet (Quick Fix){{else}}Contoh Konfigurasi / Kode Perbaikan (Quick Fix){{end}}</div>
+        <pre class="evidence">{{.CodeFix}}</pre>
+        {{end}}
 
         {{if .Evidence}}
         <div class="section-label">{{if $.IsEN}}Technical Evidence{{else}}Bukti Teknis{{end}}</div>
